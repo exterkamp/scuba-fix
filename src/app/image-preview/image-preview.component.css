@@ -196,7 +196,7 @@
 
 .busy {
   position: absolute;
-  /* Bottom corner, clear of the Original/Corrected badges. */
+  /* Bottom corner of the image, clear of the Original/Corrected badges. */
   inset-block-end: 0.75rem;
   inset-inline-end: 0.75rem;
   display: grid;
@@ -244,4 +244,11 @@
 
 @keyframes spin {
   to { rotate: 1turn; }
+}
+
+/* In a very short stage the image is too small for the handle and badges to fit over it. */
+@container (max-block-size: 6rem) {
+  .handle,
+  .badge,
+  .busy { display: none; }
 }
