@@ -4,7 +4,7 @@ ScubaFix: an Angular app that restores colors in underwater photos, entirely in 
 
 ## Commands
 
-The default `nvm` Node on this machine is 17, which is too old. Always use the scripts, which switch to the version in `.nvmrc` (22) and run `npm ci` in a fresh worktree:
+Always use the scripts. They switch to the Node version in `.nvmrc` (22) with nvm, and run `npm ci` in a fresh worktree:
 
 ```bash
 ./scripts/test.sh        # unit tests, headless Chrome, single run (Karma + Jasmine)
