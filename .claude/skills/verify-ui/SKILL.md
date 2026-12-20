@@ -25,8 +25,8 @@ The app is ready when the page shows "Add a photo to get started". The page is s
 
 ## Page map (accessible names)
 - Empty state: heading "Add a photo to get started", button **Choose photos**.
-- Preview: a `canvas` with role `img`, labeled "Corrected: <file>" (or "Original: <file>" while comparing). An "Analyzing…" overlay shows while processing. `aria-busy` is on `.stage`.
-- Controls: radio group "Correction method" (**Classic** / **Fusion**), slider **Strength** (0–100, default 100, double-click resets), slider **Clarity** (0–100, default 0, double-click resets), button **Hold to compare** (`aria-pressed`), button **Download full size** (shows "Saving…" while busy).
+- Preview: a before/after split view (`.compare`). Two canvases with role `img`: "Original: <file>" (`canvas.original-image`, underneath) and "Corrected: <file>" (`canvas.image`, on top, clipped to the right of the divider). A slider **Compare original and corrected** (0–100, `aria-valuenow`, default 50) is the divider handle: drag it or the image, or use arrows (Shift = 10%) and Home/End. Badges "Original" (left) and "Corrected" (right). An "Analyzing…" overlay shows while processing. `aria-busy` is on `.stage`.
+- Controls: radio group "Correction method" (**Classic** / **Fusion**), slider **Strength** (0–100, default 100, double-click resets), slider **Clarity** (0–100, default 0, double-click resets), button **Download full size** (shows "Saving…" while busy).
 - Tray (list "Loaded images"): buttons **Edit <file>** (`aria-pressed` on the selected one), **Remove <file>**, **Add images**.
 - Notices: `role=status` paragraph (for example "Skipped 1 file that isn't an image."). Errors are `role=alert`.
 
@@ -43,7 +43,7 @@ Reference values for `blue-water.jpg` at default settings (Classic, Strength 100
 1. **Load:** upload `blue-water.jpg`. "Analyzing…" goes away, the canvas renders, and the pixel check shows a correction.
 2. **Method:** pick Fusion, wait for the busy spinner to clear, then pick Classic again. Both render with no `role=alert`.
 3. **Sliders:** set Strength to 0 and back to 100, and Clarity to 50. The `%` label updates and the render changes. Double-clicking each slider resets it (Strength 100, Clarity 0).
-4. **Compare:** focus Hold to compare and hold Space (`browser_press_key` down/up isn't always available, so pointer down/up on the button is fine too). The canvas label switches to "Original: …" and back.
+4. **Compare:** focus the **Compare original and corrected** slider and press Home, End and ArrowLeft; `aria-valuenow` follows (0, 100, 99) and the divider moves. Drag on the image (`browser_drag`, or pointer events via `browser_evaluate`) and check the divider follows without the busy spinner (`.busy`) appearing.
 5. **Multi-image:** add `small-blue.jpg` and `green-water.png` through Add images. The tray shows 3, clicking **Edit small-blue.jpg** switches the preview, and **Remove** drops one.
 6. **Persistence:** set Fusion and Strength 60, then reload and load an image again. The controls come back as Fusion/60 (key `scuba-fix:adjustments`).
 7. **Download:** click Download full size. It shows "Saving…", then returns to normal with no `role=alert`.
