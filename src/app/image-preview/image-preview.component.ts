@@ -2,7 +2,7 @@ import { Component, computed, effect, ElementRef, inject, input, signal, untrack
 import { ColorMatrix } from '../processing/color-correction';
 import { ImageProcessor } from '../processing/image-processor.service';
 import { Adjustments, Method } from '../processing/pipeline';
-import { splitFromKey, splitFromPointer } from './split';
+import { splitFromDrag, splitFromKey, splitFromPointer } from './split';
 
 /** Longest edge of the on-screen preview. Full resolution is only used for downloads. */
 const PREVIEW_MAX_EDGE = 1600;
@@ -58,6 +58,8 @@ export class ImagePreviewComponent {
   readonly split = signal(50);
   readonly splitPercent = computed(() => Math.round(this.split()));
   private dragPointer: number | null = null;
+  /** Pointer and split positions when the handle was grabbed; null when the drag started on the image. */
+  private grab: { pointer: number; split: number } | null = null;
   readonly downloading = signal(false);
   readonly downloadError = signal<string | null>(null);
 
@@ -171,6 +173,8 @@ export class ImagePreviewComponent {
     const target = event.currentTarget as HTMLElement;
     target.setPointerCapture?.(event.pointerId);
     this.dragPointer = event.pointerId;
+    const onHandle = (event.target as Element).closest('.handle') !== null;
+    this.grab = onHandle ? { pointer: this.pointerSplit(event, target), split: this.split() } : null;
     this.moveSplit(event, target);
   }
 
@@ -184,15 +188,20 @@ export class ImagePreviewComponent {
   }
 
   private moveSplit(event: PointerEvent, target: HTMLElement) {
+    const pointer = this.pointerSplit(event, target);
+    this.split.set(this.grab ? splitFromDrag(pointer, this.grab.pointer, this.grab.split) : pointer);
+  }
+
+  private pointerSplit(event: PointerEvent, target: HTMLElement): number {
     const rect = target.getBoundingClientRect();
-    this.split.set(splitFromPointer(event.clientX, rect.left, rect.width));
+    return splitFromPointer(event.clientX, rect.left, rect.width);
   }
 
   protected splitKey(event: KeyboardEvent) {
-    const next = splitFromKey(event.key, event.shiftKey, this.splitPercent());
+    const next = splitFromKey(event.key, event.shiftKey, this.split());
     if (next === null) return;
     event.preventDefault();
-    this.split.set(next);
+    this.split.set(Math.round(next));
   }
 
   // --- Download ---
