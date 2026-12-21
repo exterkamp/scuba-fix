@@ -36,6 +36,7 @@
     [style.--white]="whitePct() + '%'"
     (pointerdown)="startDrag($event, track)"
     (pointermove)="drag($event, track)"
+    (dblclick)="dblclick($event, track)"
     (pointerup)="endDrag($event)"
     (pointercancel)="endDrag($event)"
     (lostpointercapture)="endDrag($event)"
@@ -52,7 +53,6 @@
       [attr.aria-valuenow]="points().black"
       title="Black point. Double-click to reset"
       (keydown)="pointKey($event, 'black')"
-      (dblclick)="resetHandle('black')"
     ></div>
     <div
       class="point gray"
@@ -67,7 +67,6 @@
       [attr.aria-valuetext]="'gamma ' + gammaText()"
       title="Midtones (gamma). Double-click to reset"
       (keydown)="gammaKey($event)"
-      (dblclick)="resetHandle('gray')"
     ></div>
     <div
       class="point white"
@@ -81,7 +80,6 @@
       [attr.aria-valuenow]="points().white"
       title="White point. Double-click to reset"
       (keydown)="pointKey($event, 'white')"
-      (dblclick)="resetHandle('white')"
     ></div>
   </div>
 

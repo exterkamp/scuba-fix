@@ -106,6 +106,8 @@
   /* The gradient sits under the handles' tips, from black to white. */
   background: linear-gradient(to right, black, white) top / 100% 0.3rem no-repeat;
   touch-action: none;
+  /* Double-clicking a handle shouldn't select the numbers. */
+  user-select: none;
 
   &.disabled { opacity: 0.5; }
 }
@@ -164,6 +166,7 @@
 
 .values {
   display: flex;
+  user-select: none;
   justify-content: space-between;
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;

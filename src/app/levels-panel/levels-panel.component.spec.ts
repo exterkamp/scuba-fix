@@ -83,14 +83,10 @@ describe('LevelsPanelComponent', () => {
     expect(gray.getAttribute('aria-valuetext')).toBe('gamma 0.60');
   });
 
-  it('resets a handle on double-click and everything with Reset levels', () => {
+  it('resets everything with Reset levels', () => {
     const gray = slider('Master gray point');
     key(gray, 'ArrowUp');
     view('blue');
-    key(slider('Blue white point'), 'ArrowLeft');
-    slider('Blue white point').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    fixture.detectChanges();
-    expect(host.levels().blue.white).toBe(255);
     key(slider('Blue black point'), 'ArrowRight');
     const reset = el.querySelector<HTMLButtonElement>('button.reset')!;
     expect(reset.disabled).toBeFalse();
@@ -175,6 +171,46 @@ describe('LevelsPanelComponent', () => {
       pointer(track, 'pointermove', 200);
       expect(host.levels().master.white).toBe(205);
       expect(host.levels().master.black).toBe(0);
+    });
+
+    /** A real double-click: two presses with capture on the track, so dblclick lands on the track. */
+    function dblclick(clientX: number) {
+      for (let i = 0; i < 2; i++) {
+        pointer(track, 'pointerdown', clientX);
+        pointer(track, 'pointerup', clientX);
+      }
+      track.dispatchEvent(new MouseEvent('dblclick', { clientX, bubbles: true }));
+      fixture.detectChanges();
+    }
+
+    it('resets the handle under a double-click', () => {
+      host.levels.set({ ...neutralLevels(), master: { black: 10, gamma: 1.05, white: 245 } });
+      fixture.detectChanges();
+      dblclick(10);
+      expect(host.levels().master).toEqual({ black: 0, gamma: 1.05, white: 245 });
+      dblclick(245);
+      expect(host.levels().master).toEqual({ black: 0, gamma: 1.05, white: 255 });
+      dblclick(255 * grayPosition(1.05));
+      expect(host.levels().master).toEqual({ black: 0, gamma: 1, white: 255 });
+    });
+
+    it('resets the moved handle when a double-click lands on overlapping ones', () => {
+      key(slider('Master black point'), 'End');
+      dblclick(254); // between black (253) and white (255)
+      expect(host.levels().master.black).toBe(0);
+      expect(host.levels().master.white).toBe(255);
+    });
+
+    it('ignores drags and double-clicks while disabled', () => {
+      host.levels.set({ ...neutralLevels(), master: { black: 10, gamma: 1, white: 255 } });
+      fixture.detectChanges();
+      pointer(track, 'pointerdown', 255);
+      host.disabled.set(true);
+      fixture.detectChanges();
+      pointer(track, 'pointermove', 200);
+      expect(host.levels().master.white).toBe(255);
+      dblclick(10);
+      expect(host.levels().master.black).toBe(10);
     });
 
     it('ignores presses away from every handle', () => {

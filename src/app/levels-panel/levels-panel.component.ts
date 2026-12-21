@@ -117,8 +117,7 @@ export class LevelsPanelComponent {
     this.levels.set({ ...levels, [channel]: next });
   }
 
-  protected resetHandle(handle: Handle) {
-    if (this.disabled()) return;
+  private resetHandle(handle: Handle) {
     this.update((p) =>
       handle === 'black' ? withBlack(p, NEUTRAL_POINTS.black) : handle === 'white' ? withWhite(p, NEUTRAL_POINTS.white) : withGamma(p, 1),
     );
@@ -144,20 +143,46 @@ export class LevelsPanelComponent {
    */
   protected startDrag(event: PointerEvent, track: HTMLElement) {
     if (this.disabled() || event.button !== 0 || this.dragging) return;
-    const rect = track.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const x = event.clientX - rect.left;
-    const reach = this.handleReach(track);
-    const near = this.handleCentres(rect.width)
-      .map(([handle, cx]) => ({ handle, cx, d: Math.abs(x - cx) }))
-      .filter((h) => h.d <= reach);
-    if (!near.length) return;
-    const best = Math.min(...near.map((h) => h.d));
-    const tied = near.filter((h) => h.d - best <= TIE_PX);
+    const hit = this.handlesAt(event.clientX, track);
+    if (!hit) return;
     event.preventDefault();
     track.setPointerCapture?.(event.pointerId);
-    this.dragging = { pointer: event.pointerId, handle: null, candidates: tied.map((h) => h.handle), startX: event.clientX, offset: 0 };
-    if (tied.length === 1) this.grab(tied[0].handle, track, x - tied[0].cx);
+    this.dragging = { pointer: event.pointerId, handle: null, candidates: hit.map((h) => h.handle), startX: event.clientX, offset: 0 };
+    if (hit.length === 1) this.grab(hit[0].handle, track, hit[0].offset);
+  }
+
+  /**
+   * Double-click resets the handle under the pointer. It's handled on the
+   * track because pointer capture sends the click events there. Among
+   * overlapping handles, the nearest one that isn't already neutral is reset.
+   */
+  protected dblclick(event: MouseEvent, track: HTMLElement) {
+    if (this.disabled()) return;
+    const hit = this.handlesAt(event.clientX, track);
+    if (!hit) return;
+    const p = this.points();
+    const moved = (h: Handle) =>
+      h === 'black' ? p.black !== NEUTRAL_POINTS.black : h === 'white' ? p.white !== NEUTRAL_POINTS.white : p.gamma !== 1;
+    const nearest = [...hit].sort((a, b) => Math.abs(a.offset) - Math.abs(b.offset));
+    this.resetHandle((nearest.find((h) => moved(h.handle)) ?? nearest[0]).handle);
+  }
+
+  /**
+   * The handles a press at `clientX` lands on, left to right: those within
+   * half a handle's width, and about as near as the nearest (within TIE_PX).
+   * Null when the press is away from every handle.
+   */
+  private handlesAt(clientX: number, track: HTMLElement): { handle: Handle; offset: number }[] | null {
+    const rect = track.getBoundingClientRect();
+    if (rect.width <= 0) return null;
+    const x = clientX - rect.left;
+    const reach = this.handleReach(track);
+    const near = this.handleCentres(rect.width)
+      .map(([handle, cx]) => ({ handle, offset: x - cx, d: Math.abs(x - cx) }))
+      .filter((h) => h.d <= reach);
+    if (!near.length) return null;
+    const best = Math.min(...near.map((h) => h.d));
+    return near.filter((h) => h.d - best <= TIE_PX);
   }
 
   /** Half a handle's width: how far from its centre a press still lands on it. */
