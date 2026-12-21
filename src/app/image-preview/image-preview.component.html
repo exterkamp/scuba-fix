@@ -100,6 +100,14 @@
   </div>
 </div>
 
+<app-levels-panel
+  class="levels"
+  [histogram]="histogram()"
+  [disabled]="!ready()"
+  [levels]="levels()"
+  (levelsChange)="setLevels($event)"
+/>
+
 @if (downloadError(); as message) {
   <p class="download-error" role="alert">{{ message }}</p>
 }

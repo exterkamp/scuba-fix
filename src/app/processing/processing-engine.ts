@@ -19,8 +19,9 @@ export class ProcessingEngine {
         }
         case 'preview': {
           if (this.session?.id !== req.session) throw new Error('Stale preview session.');
-          const pixels = this.session.preview.render(req.adjustments);
-          return [{ id: req.id, type: 'preview', pixels }, [pixels.buffer]];
+          // The histogram stays cached in the session, so it's copied rather than transferred.
+          const { pixels, histogram } = this.session.preview.render(req.adjustments);
+          return [{ id: req.id, type: 'preview', pixels, histogram }, [pixels.buffer]];
         }
         case 'export': {
           const blob = await exportFile(req.file, req.adjustments, req.classicMatrix, req.mimeType, req.quality);

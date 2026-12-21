@@ -1,6 +1,9 @@
 import { Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { ImageLibrary } from '../image-library.service';
+import { LevelsPanelComponent } from '../levels-panel/levels-panel.component';
 import { ColorMatrix } from '../processing/color-correction';
 import { ImageProcessor } from '../processing/image-processor.service';
+import { Histogram, Levels, neutralLevels } from '../processing/levels';
 import { Adjustments, Method } from '../processing/pipeline';
 import { splitFromDrag, splitFromKey, splitFromPointer } from './split';
 
@@ -24,9 +27,11 @@ const DEFAULT_SETTINGS: Settings = { method: 'classic', strength: 100, clarity: 
   selector: 'app-image-preview',
   templateUrl: './image-preview.component.html',
   styleUrl: './image-preview.component.css',
+  imports: [LevelsPanelComponent],
 })
 export class ImagePreviewComponent {
   private readonly processor = inject(ImageProcessor);
+  private readonly library = inject(ImageLibrary);
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly originalCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('originalCanvas');
 
@@ -39,10 +44,13 @@ export class ImagePreviewComponent {
   readonly strength = signal(this.saved.strength);
   /** 0–100 */
   readonly clarity = signal(this.saved.clarity);
+  /** Levels belong to the current photo and aren't saved; see setLevels. */
+  readonly levels = signal<Levels>(neutralLevels());
   private readonly adjustments = computed<Adjustments>(() => ({
     method: this.method(),
     strength: this.strength() / 100,
     clarity: this.clarity() / 100,
+    levels: this.levels(),
   }));
 
   readonly status = signal<Status>({ kind: 'loading' });
@@ -53,6 +61,8 @@ export class ImagePreviewComponent {
   readonly ready = computed(() => this.status().kind === 'ready');
   /** Latest rendered preview; null until the first render for this image arrives. */
   readonly rendered = signal<ImageData | null>(null);
+  /** Histogram of the latest render, before levels. */
+  readonly histogram = signal<Histogram | null>(null);
   readonly rendering = signal(false);
   /** Divider position, 0–100% from the left. Only moves CSS; it never re-renders or re-processes. */
   readonly split = signal(50);
@@ -97,6 +107,8 @@ export class ImagePreviewComponent {
     const token = ++this.loadToken;
     this.status.set({ kind: 'loading' });
     this.rendered.set(null);
+    this.histogram.set(null);
+    this.levels.set(this.library.levelsFor(file));
     this.dragPointer = null;
     this.downloadError.set(null);
     try {
@@ -132,9 +144,10 @@ export class ImagePreviewComponent {
         if (status.kind !== 'ready') break;
         const token = this.loadToken;
         try {
-          const pixels = await this.processor.preview(status.session, this.adjustments());
+          const { pixels, histogram } = await this.processor.preview(status.session, this.adjustments());
           if (token === this.loadToken) {
             this.rendered.set(new ImageData(pixels, status.original.width, status.original.height));
+            this.histogram.set(histogram);
           }
         } catch (e) {
           // A newer image replaced this session; its own load will render.
@@ -160,6 +173,11 @@ export class ImagePreviewComponent {
 
   protected setMethod(method: Method) {
     this.method.set(method);
+  }
+
+  protected setLevels(levels: Levels) {
+    this.levels.set(levels);
+    this.library.setLevels(this.file(), levels);
   }
 
   protected sliderValue(event: Event): number {

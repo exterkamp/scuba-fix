@@ -1,6 +1,7 @@
 import { clahe } from './clahe';
 import { fuse, whiteBalance } from './fusion';
 import { collapsePyramid, gaussianBlur, laplacianPyramid, plane, pyramidLevels } from './image-ops';
+import { neutralLevels } from './levels';
 import { PreviewSession } from './pipeline';
 
 function underwater(width: number, height: number): Uint8ClampedArray {
@@ -97,12 +98,12 @@ describe('PreviewSession', () => {
 
   for (const method of ['classic', 'fusion'] as const) {
     it(`${method}: strength 0 and clarity 0 returns the original`, () => {
-      const out = new PreviewSession(src, w, h).render({ method, strength: 0, clarity: 0 });
+      const out = new PreviewSession(src, w, h).render({ method, strength: 0, clarity: 0, levels: neutralLevels() }).pixels;
       expect([...out]).toEqual([...src]);
     });
 
     it(`${method}: full strength changes the image`, () => {
-      const out = new PreviewSession(src, w, h).render({ method, strength: 1, clarity: 0 });
+      const out = new PreviewSession(src, w, h).render({ method, strength: 1, clarity: 0, levels: neutralLevels() }).pixels;
       expect(meanChannel(out, 0)).toBeGreaterThan(meanChannel(src, 0));
     });
   }

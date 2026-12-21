@@ -1,4 +1,5 @@
 import { ColorMatrix } from './color-correction';
+import { Histogram } from './levels';
 import { Adjustments } from './pipeline';
 
 /** Messages the main thread sends to the worker. */
@@ -27,6 +28,6 @@ export type WorkerRequest =
 /** Messages the worker sends back. */
 export type WorkerResponse =
   | { id: number; type: 'load'; classicMatrix: ColorMatrix }
-  | { id: number; type: 'preview'; pixels: Uint8ClampedArray }
+  | { id: number; type: 'preview'; pixels: Uint8ClampedArray; histogram: Histogram }
   | { id: number; type: 'export'; blob: Blob }
   | { id: number; type: 'error'; message: string };

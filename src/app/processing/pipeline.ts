@@ -1,6 +1,7 @@
 import { clahe } from './clahe';
 import { applyColorMatrix, ColorMatrix, computeColorMatrix, scaleMatrix } from './color-correction';
 import { fuse } from './fusion';
+import { applyLevels, histogram, Histogram, Levels } from './levels';
 
 export type Method = 'classic' | 'fusion';
 
@@ -10,6 +11,14 @@ export interface Adjustments {
   strength: number;
   /** 0..1 amount of local contrast (CLAHE) applied after correction. */
   clarity: number;
+  /** Levels, applied last. The histogram shows the image going into this step. */
+  levels: Levels;
+}
+
+export interface PreviewResult {
+  pixels: Uint8ClampedArray;
+  /** Histogram of the image before levels (after method, strength and clarity). */
+  histogram: Histogram;
 }
 
 /**
@@ -19,6 +28,8 @@ export interface Adjustments {
 export class PreviewSession {
   private matrix?: ColorMatrix;
   private fused?: Uint8ClampedArray;
+  /** The last pre-levels render, so dragging a levels handle skips method, strength and clarity. */
+  private corrected?: { key: string; pixels: Uint8ClampedArray; histogram: Histogram };
 
   constructor(
     readonly pixels: Uint8ClampedArray,
@@ -31,16 +42,22 @@ export class PreviewSession {
     return (this.matrix ??= computeColorMatrix(this.pixels, this.width, this.height));
   }
 
-  render(adj: Adjustments): Uint8ClampedArray {
-    const out = new Uint8ClampedArray(this.pixels.length);
-    if (adj.method === 'classic') {
-      applyColorMatrix(this.pixels, out, scaleMatrix(this.classicMatrix(), adj.strength));
-    } else {
-      this.fused ??= fuse(this.pixels, this.width, this.height);
-      blend(this.pixels, this.fused, out, adj.strength);
+  render(adj: Adjustments): PreviewResult {
+    const key = `${adj.method}:${adj.strength}:${adj.clarity}`;
+    if (this.corrected?.key !== key) {
+      const corrected = new Uint8ClampedArray(this.pixels.length);
+      if (adj.method === 'classic') {
+        applyColorMatrix(this.pixels, corrected, scaleMatrix(this.classicMatrix(), adj.strength));
+      } else {
+        this.fused ??= fuse(this.pixels, this.width, this.height);
+        blend(this.pixels, this.fused, corrected, adj.strength);
+      }
+      clahe(corrected, corrected, this.width, this.height, adj.clarity);
+      this.corrected = { key, pixels: corrected, histogram: histogram(corrected) };
     }
-    clahe(out, out, this.width, this.height, adj.clarity);
-    return out;
+    const out = new Uint8ClampedArray(this.pixels.length);
+    applyLevels(this.corrected.pixels, out, adj.levels);
+    return { pixels: out, histogram: this.corrected.histogram };
   }
 }
 
@@ -61,6 +78,7 @@ export function renderFull(
     blend(pixels, fuse(pixels, width, height), pixels, adj.strength);
   }
   clahe(pixels, pixels, width, height, adj.clarity);
+  applyLevels(pixels, pixels, adj.levels);
 }
 
 /** dst = a + (b - a) * t, per channel (alpha from a). */
