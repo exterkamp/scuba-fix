@@ -13,7 +13,7 @@ devrun up --name web --port-env PORT -- ./scripts/dev.sh   # dev server
 devrun url web
 ```
 
-`dist/` is checked in because it's the GitHub Pages deploy. **Never commit `dist/` changes from a feature branch, and never run `npm run gh-pages`.** Deploying is the maintainer's job, after merge.
+Merging to `main` deploys the site: `.github/workflows/deploy.yml` tests, builds and publishes to GitHub Pages. So **whatever merges goes live**, and a PR is the last check before users see it. `dist/` is build output: it's gitignored and never committed. Don't change the deploy workflow or the Pages settings unless the issue asks for it.
 
 ## Stack and versions
 
