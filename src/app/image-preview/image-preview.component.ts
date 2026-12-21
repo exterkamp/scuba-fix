@@ -2,6 +2,7 @@ import { Component, computed, effect, ElementRef, inject, input, signal, untrack
 import { ColorMatrix } from '../processing/color-correction';
 import { ImageProcessor } from '../processing/image-processor.service';
 import { Adjustments, Method } from '../processing/pipeline';
+import { splitFromDrag, splitFromKey, splitFromPointer } from './split';
 
 /** Longest edge of the on-screen preview. Full resolution is only used for downloads. */
 const PREVIEW_MAX_EDGE = 1600;
@@ -16,8 +17,8 @@ interface Settings { method: Method; strength: number; clarity: number; }
 const DEFAULT_SETTINGS: Settings = { method: 'classic', strength: 100, clarity: 0 };
 
 /**
- * Shows the corrected version of `file` with method/strength/clarity controls,
- * press-and-hold comparison with the original, and full-resolution download.
+ * Shows `file` as a before/after split view (original left of a draggable divider,
+ * corrected right) with method/strength/clarity controls and full-resolution download.
  */
 @Component({
   selector: 'app-image-preview',
@@ -27,6 +28,7 @@ const DEFAULT_SETTINGS: Settings = { method: 'classic', strength: 100, clarity: 
 export class ImagePreviewComponent {
   private readonly processor = inject(ImageProcessor);
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  private readonly originalCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('originalCanvas');
 
   readonly file = input.required<File>();
 
@@ -52,7 +54,12 @@ export class ImagePreviewComponent {
   /** Latest rendered preview; null until the first render for this image arrives. */
   readonly rendered = signal<ImageData | null>(null);
   readonly rendering = signal(false);
-  readonly comparing = signal(false);
+  /** Divider position, 0–100% from the left. Only moves CSS; it never re-renders or re-processes. */
+  readonly split = signal(50);
+  readonly splitPercent = computed(() => Math.round(this.split()));
+  private dragPointer: number | null = null;
+  /** Pointer and split positions when the handle was grabbed; null when the drag started on the image. */
+  private grab: { pointer: number; split: number } | null = null;
   readonly downloading = signal(false);
   readonly downloadError = signal<string | null>(null);
 
@@ -75,7 +82,12 @@ export class ImagePreviewComponent {
       const rendered = this.rendered();
       const status = this.status();
       if (!rendered || status.kind !== 'ready') return;
-      this.draw(this.comparing() ? status.original : rendered);
+      this.draw(this.canvas(), rendered);
+    });
+
+    effect(() => {
+      const status = this.status();
+      if (status.kind === 'ready') this.draw(this.originalCanvas(), status.original);
     });
 
     effect(() => saveSettings({ method: this.method(), strength: this.strength(), clarity: this.clarity() }));
@@ -85,7 +97,7 @@ export class ImagePreviewComponent {
     const token = ++this.loadToken;
     this.status.set({ kind: 'loading' });
     this.rendered.set(null);
-    this.comparing.set(false);
+    this.dragPointer = null;
     this.downloadError.set(null);
     try {
       const original = await decodePreview(file);
@@ -137,8 +149,8 @@ export class ImagePreviewComponent {
     }
   }
 
-  private draw(image: ImageData) {
-    const canvas = this.canvas().nativeElement;
+  private draw(ref: ElementRef<HTMLCanvasElement>, image: ImageData) {
+    const canvas = ref.nativeElement;
     if (canvas.width !== image.width || canvas.height !== image.height) {
       canvas.width = image.width;
       canvas.height = image.height;
@@ -154,22 +166,42 @@ export class ImagePreviewComponent {
     return (event.target as HTMLInputElement).valueAsNumber;
   }
 
-  // --- Compare (press and hold) ---
+  // --- Split view ---
 
-  protected startCompare(event: PointerEvent) {
-    if (event.button !== 0) return;
-    (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
-    this.comparing.set(true);
+  protected startDrag(event: PointerEvent) {
+    if (event.button !== 0 || this.dragPointer !== null) return;
+    const target = event.currentTarget as HTMLElement;
+    target.setPointerCapture?.(event.pointerId);
+    this.dragPointer = event.pointerId;
+    const onHandle = (event.target as Element).closest('.handle') !== null;
+    this.grab = onHandle ? { pointer: this.pointerSplit(event, target), split: this.split() } : null;
+    this.moveSplit(event, target);
   }
 
-  protected endCompare() {
-    this.comparing.set(false);
+  protected drag(event: PointerEvent) {
+    if (event.pointerId !== this.dragPointer) return;
+    this.moveSplit(event, event.currentTarget as HTMLElement);
   }
 
-  protected compareKey(event: KeyboardEvent, down: boolean) {
-    if (event.key !== ' ' && event.key !== 'Enter') return;
+  protected endDrag(event: PointerEvent) {
+    if (event.pointerId === this.dragPointer) this.dragPointer = null;
+  }
+
+  private moveSplit(event: PointerEvent, target: HTMLElement) {
+    const pointer = this.pointerSplit(event, target);
+    this.split.set(this.grab ? splitFromDrag(pointer, this.grab.pointer, this.grab.split) : pointer);
+  }
+
+  private pointerSplit(event: PointerEvent, target: HTMLElement): number {
+    const rect = target.getBoundingClientRect();
+    return splitFromPointer(event.clientX, rect.left, rect.width);
+  }
+
+  protected splitKey(event: KeyboardEvent) {
+    const next = splitFromKey(event.key, event.shiftKey, this.split());
+    if (next === null) return;
     event.preventDefault();
-    if (!event.repeat) this.comparing.set(down);
+    this.split.set(Math.round(next));
   }
 
   // --- Download ---

@@ -23,8 +23,10 @@ Angular 19 app; all image math runs in web workers. Two correction methods:
 - **Method** (Classic / Fusion), **Strength** (0–100%) and **Clarity** (local
   contrast via CLAHE) with a live preview. Double-click a slider to reset it;
   settings are remembered.
-- **Hold to compare**: press and hold the image (or the button, or Space/Enter on
-  it) to see the original.
+- **Before/after split view**: the original shows left of a divider and the
+  corrected image right of it. Drag the divider (or anywhere on the image) with a
+  mouse, pen or finger, or focus it and use the arrow keys (Shift for 10% steps)
+  and Home/End.
 - **Download full size**: re-renders at full resolution in a worker. JPEG/WebP
   input stays lossy, PNG stays PNG. EXIF orientation is respected.
 
@@ -40,7 +42,7 @@ Angular 19 app; all image math runs in web workers. Two correction methods:
 | `src/app/processing/processing-engine.ts`, `*.worker.ts` | Worker request handling |
 | `src/app/processing/image-processor.service.ts` | Promise API over two workers (preview + export), with main-thread fallback |
 | `src/app/image-library.service.ts` | Loaded images + selection (signals) |
-| `src/app/image-preview/` | Canvas preview, slider, compare, download |
+| `src/app/image-preview/` | Canvas preview with before/after split, sliders, download |
 | `src/app/image-tray/` | Thumbnail strip + file picker |
 
 The preview is processed at up to 1600px on the long edge and the expensive

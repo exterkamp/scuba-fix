@@ -12,22 +12,72 @@
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   min-block-size: 0;
+  container-type: size;
 }
 
-.image {
-  /* Shrink to fit the stage while keeping the aspect ratio. */
+.compare {
+  /* Fit the image inside the stage while keeping its aspect ratio (--w / --h). */
   grid-area: 1 / 1;
-  max-inline-size: 100%;
-  max-block-size: 100%;
+  position: relative;
+  inline-size: min(100cqi, 100cqb * var(--w) / var(--h));
+  aspect-ratio: var(--w) / var(--h);
   border-radius: 0.5rem;
   box-shadow: 0 10px 40px rgb(0 0 0 / 0.45);
-  cursor: pointer;
+  cursor: ew-resize;
+  /* Dragging on touch moves the divider instead of scrolling the page. */
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 
   &.hidden { visibility: hidden; }
+}
+
+.image,
+.original-image {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+}
+
+/* The corrected image covers the original right of the divider. */
+.image {
+  clip-path: inset(0 0 0 var(--split));
+}
+
+.divider {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--split);
+  inline-size: 2px;
+  translate: -50% 0;
+  background: white;
+  box-shadow: 0 0 4px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+}
+
+.handle {
+  position: absolute;
+  inset-block-start: 50%;
+  /* Keep the whole handle over the image, even with the divider at an edge. */
+  inset-inline-start: clamp(1.375rem, var(--split), 100% - 1.375rem);
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.6);
+  color: white;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+
+  &:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 .overlay {
@@ -50,8 +100,6 @@
 .badge {
   position: absolute;
   inset-block-start: 0.75rem;
-  inset-inline-start: 50%;
-  translate: -50% 0;
   padding: 0.25rem 0.75rem;
   border-radius: 999px;
   background: rgb(0 0 0 / 0.6);
@@ -61,7 +109,12 @@
   letter-spacing: 0.02em;
   pointer-events: none;
 
-  &.original { background: rgb(200 120 0 / 0.85); }
+  &.original {
+    inset-inline-start: 0.75rem;
+    background: rgb(200 120 0 / 0.85);
+  }
+
+  &.corrected { inset-inline-end: 0.75rem; }
 }
 
 .controls {
@@ -143,7 +196,8 @@
 
 .busy {
   position: absolute;
-  inset-block-start: 0.75rem;
+  /* Bottom corner of the image, clear of the Original/Corrected badges. */
+  inset-block-end: 0.75rem;
   inset-inline-end: 0.75rem;
   display: grid;
   place-items: center;
@@ -190,4 +244,11 @@
 
 @keyframes spin {
   to { rotate: 1turn; }
+}
+
+/* In a very short stage the image is too small for the handle and badges to fit over it. */
+@container (max-block-size: 6rem) {
+  .handle,
+  .badge,
+  .busy { display: none; }
 }
