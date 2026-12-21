@@ -7,11 +7,15 @@ description: How to verify a UI change in ScubaFix in a real browser (Playwright
 
 ## Start the app
 ```bash
-devrun up --name web --port-env PORT -- ./scripts/dev.sh
-devrun url web          # use this URL; the first compile takes ~20s
-devrun logs web -n 50   # if it doesn't come up
+devrun up --name scuba-fix-web --wait 180s --port-env PORT -- ./scripts/dev.sh
+devrun url scuba-fix-web          # use this URL
+devrun logs scuba-fix-web -n 50   # if it doesn't come up
 ```
-The app is ready when the page shows "Add a photo to get started". The page is server-rendered and then hydrated, so clicks that land before hydration do nothing. After navigating, wait about 2 seconds (or until the console shows "Angular hydrated") before you click. Stop the server with `devrun stop web` when you're finished (the calling agent owns this).
+The app is ready when the page shows "Add a photo to get started". The page is server-rendered and then hydrated, so clicks that land before hydration do nothing. After navigating, wait about 2 seconds (or until the console shows "Angular hydrated") before you click. Stop the server with `devrun stop scuba-fix-web` when you're finished (the calling agent owns this).
+
+A fresh worktree runs `npm ci` first and the first compile takes about 20s more, hence `--wait 180s`.
+
+Save screenshots with an absolute `filename` under `~/.cache/playwright-mcp/` (the Playwright MCP output directory). A relative filename lands in the repo.
 
 ## Test photos (`test-fixtures/`, absolute paths needed for uploads)
 | File | Use |
