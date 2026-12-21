@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Production build, as a check (it also type-checks templates). Extra args go to `ng build`.
-# Output goes to a temporary directory, deleted on exit, so the checked-in dist/ (the GitHub
-# Pages deploy) is never touched. Set BUILD_OUT=<dir> to keep the output somewhere.
-# Deploying is separate: see "Deploying to GitHub Pages" in the README.
+# Output goes to a temporary directory, deleted on exit, so a check never leaves build output
+# behind in the worktree. Set BUILD_OUT=<dir> to keep it. Deploying is done by GitHub Actions
+# on merge to main (see "Deploying to GitHub Pages" in the README), not by this script.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"

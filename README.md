@@ -64,12 +64,12 @@ With devrun: `devrun up --name scuba-fix-web --wait 180s --port-env PORT -- ./sc
 
 ## Deploying to GitHub Pages
 
-```bash
-npm run build      # production build, base href /scuba-fix/
-git add dist && git commit -m "Build"
-npm run gh-pages   # pushes dist/scuba-fix/browser to the gh-pages branch
-```
+Every push to `main` deploys automatically. The
+[Deploy to GitHub Pages](.github/workflows/deploy.yml) workflow installs with
+`npm ci`, runs the unit tests, builds for production (base href `/scuba-fix/`),
+and publishes `dist/scuba-fix/browser` to <https://exterkamp.github.io/scuba-fix/>.
+If the tests or the build fail, nothing is deployed and the site stays on the
+last good version. To redeploy without a new commit, run the workflow by hand
+from the Actions tab.
 
-The site is served from the `gh-pages` branch at
-<https://exterkamp.github.io/scuba-fix/>; changes show up a minute or so after
-the push.
+`dist/` is build output and isn't committed.

@@ -1,9 +1,7 @@
 # See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
 
 # Compiled output
-dist/scuba-fix/server/
-dist/scuba-fix/3rdpartylicenses.txt
-dist/scuba-fix/prerendered-routes.json
+/dist
 /tmp
 /out-tsc
 /bazel-out

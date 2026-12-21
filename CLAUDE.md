@@ -15,7 +15,7 @@ devrun url scuba-fix-web
 
 Use the server name `scuba-fix-web`, not a generic `web`. `devrun url <name>` fails when the name is shared with another project's server. `--wait 180s` is there because a fresh worktree runs `npm ci` before the server starts.
 
-`dist/` is checked in because it's the GitHub Pages deploy. **Never commit `dist/` changes from a feature branch, and never run `npm run gh-pages`.** Deploying is the maintainer's job, after merge.
+Merging to `main` deploys the site: `.github/workflows/deploy.yml` tests, builds and publishes to GitHub Pages. So **whatever merges goes live**, and a PR is the last check before users see it. `dist/` is build output: it's gitignored and never committed. Don't change the deploy workflow or the Pages settings unless the issue asks for it.
 
 ## Stack and versions
 

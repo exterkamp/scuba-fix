@@ -15,7 +15,7 @@ The app is ready when the page shows "Add a photo to get started". The page is s
 
 A fresh worktree runs `npm ci` first and the first compile takes about 20s more, hence `--wait 180s`.
 
-Playwright MCP saves its screenshots and snapshots under its own output directory (`~/.cache/playwright-mcp`), outside the repo. Copy the ones you need from there.
+Save screenshots with an absolute `filename` under `~/.cache/playwright-mcp/` (the Playwright MCP output directory). A relative filename lands in the repo.
 
 ## Test photos (`test-fixtures/`, absolute paths needed for uploads)
 | File | Use |
