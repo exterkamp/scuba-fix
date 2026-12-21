@@ -1,4 +1,5 @@
 import { computed, Injectable, OnDestroy, signal } from '@angular/core';
+import { Levels, neutralLevels } from './processing/levels';
 
 export interface LibraryImage {
   id: number;
@@ -13,6 +14,8 @@ export class ImageLibrary implements OnDestroy {
   private nextId = 0;
   private readonly _images = signal<readonly LibraryImage[]>([]);
   private readonly _selectedId = signal<number | null>(null);
+  /** Each photo's levels while the page is open. They aren't saved. */
+  private readonly levels = new WeakMap<File, Levels>();
 
   readonly images = this._images.asReadonly();
   readonly selectedId = this._selectedId.asReadonly();
@@ -34,6 +37,15 @@ export class ImageLibrary implements OnDestroy {
       this._selectedId.set(added[0].id);
     }
     return skipped;
+  }
+
+  /** The levels for `file`; neutral for a photo that hasn't been adjusted. */
+  levelsFor(file: File): Levels {
+    return this.levels.get(file) ?? neutralLevels();
+  }
+
+  setLevels(file: File, levels: Levels) {
+    this.levels.set(file, levels);
   }
 
   select(id: number) {

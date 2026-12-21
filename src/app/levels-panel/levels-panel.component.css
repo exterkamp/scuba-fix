@@ -1,0 +1,184 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.levels {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.6rem 0.75rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface-2);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.views {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0.15rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+
+  & label {
+    position: relative;
+    padding: 0.2rem 0.55rem;
+    border-radius: 0.35rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  & input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  & label:has(input:checked) {
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+
+  & label:has(input:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled { opacity: 0.5; }
+}
+
+.reset {
+  margin-inline-start: auto;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.85rem;
+
+  /* Nothing to reset. Not :disabled, so a focused button keeps focus after a reset. */
+  &[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    border-color: var(--border);
+  }
+}
+
+.chart {
+  display: block;
+  inline-size: 100%;
+  block-size: 5.5rem;
+  border-radius: 0.3rem;
+  background: var(--surface);
+}
+
+.area {
+  fill: oklch(0.85 0.01 240 / 0.85);
+
+  &.red { fill: rgb(255 70 70 / 0.8); }
+  &.green { fill: rgb(70 220 90 / 0.8); }
+  &.blue { fill: rgb(80 140 255 / 0.85); }
+}
+
+/* Overlaid channels add up like light: overlaps turn yellow, cyan, magenta and white. */
+.view-rgb .area {
+  mix-blend-mode: screen;
+  &.red { fill: rgb(255 40 40 / 0.75); }
+  &.green { fill: rgb(40 230 60 / 0.75); }
+  &.blue { fill: rgb(50 110 255 / 0.75); }
+}
+
+.track {
+  position: relative;
+  block-size: 1.4rem;
+  /* The gradient sits under the handles' tips, from black to white. */
+  background: linear-gradient(to right, black, white) top / 100% 0.3rem no-repeat;
+  touch-action: none;
+  /* Double-clicking a handle shouldn't select the numbers. */
+  user-select: none;
+
+  &.disabled { opacity: 0.5; }
+}
+
+.point {
+  position: absolute;
+  inset-block-start: 0.15rem;
+  inline-size: 1.5rem;
+  block-size: 1.25rem;
+  translate: -50% 0;
+  cursor: ew-resize;
+  touch-action: none;
+  border-radius: 0.25rem;
+
+  &.black { inset-inline-start: var(--black); }
+  &.gray { inset-inline-start: var(--gray); }
+  &.white { inset-inline-start: var(--white); }
+
+  /* A small upward triangle, outlined so it shows on any background. */
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+
+  &::before {
+    inline-size: 1rem;
+    block-size: 0.95rem;
+    background: var(--text);
+  }
+
+  &::after {
+    inset-block-start: 0.15rem;
+    inline-size: 0.7rem;
+    block-size: 0.68rem;
+  }
+
+  &.black::after { background: black; }
+  &.gray::after { background: rgb(128 128 128); }
+  &.white::after { background: white; }
+
+  /* The handle last grabbed or focused draws over the others. */
+  &:focus { z-index: 1; }
+
+  &:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .disabled & { cursor: default; }
+}
+
+.values {
+  display: flex;
+  user-select: none;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* Narrow screens: a shorter chart leaves more height for the photo. */
+@media (max-width: 40rem) {
+  .chart { block-size: 3.5rem; }
+}
+
+/* Short screens: the same, so the panel takes less of the height. */
+@media (max-height: 30rem) {
+  .chart { block-size: 3.5rem; }
+}

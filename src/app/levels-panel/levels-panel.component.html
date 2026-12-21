@@ -1,0 +1,91 @@
+<section class="levels" aria-labelledby="levels-title">
+  <div class="head">
+    <h2 id="levels-title" class="title">Levels</h2>
+    <fieldset class="views" [disabled]="disabled()">
+      <legend class="sr-only">Histogram view</legend>
+      @for (v of views; track v.value) {
+        <label>
+          <input type="radio" name="levels-view" [value]="v.value" [checked]="view() === v.value" (change)="setView(v.value)" />
+          {{ v.label }}
+        </label>
+      }
+    </fieldset>
+    <button type="button" class="btn reset" [disabled]="disabled()" [attr.aria-disabled]="neutral() || null" (click)="reset()">Reset levels</button>
+  </div>
+
+  <svg
+    class="chart"
+    [class]="'view-' + view()"
+    viewBox="0 0 256 100"
+    preserveAspectRatio="none"
+    role="img"
+    [attr.aria-label]="chartLabel()"
+    [attr.aria-busy]="busy() || null"
+  >
+    @for (a of areas(); track a.key) {
+      <path [attr.class]="'area ' + a.key" [attr.d]="a.d" />
+    }
+  </svg>
+
+  <div
+    #track
+    class="track"
+    [class.disabled]="disabled()"
+    [style.--black]="blackPct() + '%'"
+    [style.--gray]="grayPct() + '%'"
+    [style.--white]="whitePct() + '%'"
+    (pointerdown)="startDrag($event, track)"
+    (pointermove)="drag($event, track)"
+    (dblclick)="dblclick($event, track)"
+    (pointerup)="endDrag($event)"
+    (pointercancel)="endDrag($event)"
+    (lostpointercapture)="endDrag($event)"
+  >
+    <div
+      class="point black"
+      role="slider"
+      [attr.tabindex]="disabled() ? -1 : 0"
+      [attr.aria-disabled]="disabled() || null"
+      [attr.aria-label]="channelName() + ' black point'"
+      aria-orientation="horizontal"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="points().white - MIN_RANGE"
+      [attr.aria-valuenow]="points().black"
+      title="Black point. Double-click to reset"
+      (keydown)="pointKey($event, 'black')"
+    ></div>
+    <div
+      class="point gray"
+      role="slider"
+      [attr.tabindex]="disabled() ? -1 : 0"
+      [attr.aria-disabled]="disabled() || null"
+      [attr.aria-label]="channelName() + ' gray point (midtone gamma)'"
+      aria-orientation="horizontal"
+      [attr.aria-valuemin]="MIN_GAMMA"
+      [attr.aria-valuemax]="MAX_GAMMA"
+      [attr.aria-valuenow]="points().gamma"
+      [attr.aria-valuetext]="'gamma ' + gammaText()"
+      title="Midtones (gamma). Double-click to reset"
+      (keydown)="gammaKey($event)"
+    ></div>
+    <div
+      class="point white"
+      role="slider"
+      [attr.tabindex]="disabled() ? -1 : 0"
+      [attr.aria-disabled]="disabled() || null"
+      [attr.aria-label]="channelName() + ' white point'"
+      aria-orientation="horizontal"
+      [attr.aria-valuemin]="points().black + MIN_RANGE"
+      aria-valuemax="255"
+      [attr.aria-valuenow]="points().white"
+      title="White point. Double-click to reset"
+      (keydown)="pointKey($event, 'white')"
+    ></div>
+  </div>
+
+  <div class="values" aria-hidden="true">
+    <span class="value black-value">{{ points().black }}</span>
+    <span class="value gray-value">{{ gammaText() }}</span>
+    <span class="value white-value">{{ points().white }}</span>
+  </div>
+</section>

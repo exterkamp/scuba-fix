@@ -1,6 +1,6 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { ColorMatrix } from './color-correction';
-import { Adjustments } from './pipeline';
+import { Adjustments, PreviewResult } from './pipeline';
 import { ProcessingEngine } from './processing-engine';
 import { WorkerRequest, WorkerResponse } from './worker-protocol';
 
@@ -84,10 +84,10 @@ export class ImageProcessor implements OnDestroy {
     return { session, classicMatrix: (res as ResponseOf<'load'>).classicMatrix };
   }
 
-  /** Renders the current session's preview with `adjustments`. */
-  async preview(session: number, adjustments: Adjustments): Promise<Uint8ClampedArray> {
-    const res = await this.previewChannel.send({ type: 'preview', session, adjustments: { ...adjustments } });
-    return (res as ResponseOf<'preview'>).pixels;
+  /** Renders the current session's preview with `adjustments`, plus the histogram going into levels. */
+  async preview(session: number, adjustments: Adjustments): Promise<PreviewResult> {
+    const res = (await this.previewChannel.send({ type: 'preview', session, adjustments: { ...adjustments } })) as ResponseOf<'preview'>;
+    return { pixels: res.pixels, histogram: res.histogram };
   }
 
   /** Renders `file` at full resolution. */
