@@ -60,7 +60,7 @@ npm run dev     # ng serve on 0.0.0.0, port from $PORT (default 4200)
 npm test -- --watch=false --browsers=ChromeHeadless
 ```
 
-With devrun: `devrun up --name web --port-env PORT -- npm run dev`.
+With devrun: `devrun up --name scuba-fix-web --wait 180s --port-env PORT -- ./scripts/dev.sh`.
 
 ## Deploying to GitHub Pages
 
