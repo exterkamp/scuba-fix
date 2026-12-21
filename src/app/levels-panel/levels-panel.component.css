@@ -67,6 +67,13 @@
   margin-inline-start: auto;
   padding: 0.25rem 0.65rem;
   font-size: 0.85rem;
+
+  /* Nothing to reset. Not :disabled, so a focused button keeps focus after a reset. */
+  &[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    border-color: var(--border);
+  }
 }
 
 .chart {
@@ -144,6 +151,9 @@
   &.gray::after { background: rgb(128 128 128); }
   &.white::after { background: white; }
 
+  /* The handle last grabbed or focused draws over the others. */
+  &:focus { z-index: 1; }
+
   &:focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 1px;
@@ -162,5 +172,10 @@
 
 /* Narrow screens: a shorter chart leaves more height for the photo. */
 @media (max-width: 40rem) {
+  .chart { block-size: 3.5rem; }
+}
+
+/* Short screens: the same, so the panel takes less of the height. */
+@media (max-height: 30rem) {
   .chart { block-size: 3.5rem; }
 }

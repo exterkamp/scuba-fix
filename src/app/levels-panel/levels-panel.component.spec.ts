@@ -1,14 +1,16 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { histogram, Levels, neutralLevels } from '../processing/levels';
+import { grayPosition, histogram, Levels, neutralLevels } from '../processing/levels';
 import { LevelsPanelComponent } from './levels-panel.component';
 
 @Component({
   imports: [LevelsPanelComponent],
-  template: `<app-levels-panel [histogram]="hist" [(levels)]="levels" />`,
+  template: `<app-levels-panel [histogram]="hist" [busy]="busy()" [disabled]="disabled()" [(levels)]="levels" />`,
 })
 class HostComponent {
   readonly levels = signal<Levels>(neutralLevels());
+  readonly busy = signal(false);
+  readonly disabled = signal(false);
   readonly hist = histogram(new Uint8ClampedArray([10, 20, 30, 255, 200, 100, 50, 255]));
 }
 
@@ -95,6 +97,90 @@ describe('LevelsPanelComponent', () => {
     reset.click();
     fixture.detectChanges();
     expect(host.levels()).toEqual(neutralLevels());
-    expect(reset.disabled).toBeTrue();
+    expect(reset.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('keeps focus on Reset levels after resetting', () => {
+    key(slider('Master black point'), 'ArrowRight');
+    const reset = el.querySelector<HTMLButtonElement>('button.reset')!;
+    reset.focus();
+    reset.click();
+    fixture.detectChanges();
+    expect(host.levels()).toEqual(neutralLevels());
+    expect(reset.disabled).toBeFalse();
+    expect(document.activeElement).toBe(reset);
+  });
+
+  it('ignores keys while disabled', () => {
+    host.disabled.set(true);
+    fixture.detectChanges();
+    key(slider('Master black point'), 'ArrowRight');
+    key(slider('Master gray point'), 'ArrowUp');
+    expect(host.levels()).toEqual(neutralLevels());
+  });
+
+  it('marks the chart busy only while a histogram is on its way', () => {
+    const chart = el.querySelector('svg.chart')!;
+    expect(chart.hasAttribute('aria-busy')).toBeFalse();
+    host.busy.set(true);
+    fixture.detectChanges();
+    expect(chart.getAttribute('aria-busy')).toBe('true');
+  });
+
+  describe('pointer', () => {
+    /** A 255px track, so one level is one pixel. */
+    let track: HTMLElement;
+    beforeEach(() => {
+      track = el.querySelector<HTMLElement>('.track')!;
+      track.getBoundingClientRect = () => ({ left: 0, top: 0, width: 255, height: 20, right: 255, bottom: 20, x: 0, y: 0 }) as DOMRect;
+      track.setPointerCapture = () => undefined;
+    });
+
+    function pointer(target: HTMLElement, type: string, clientX: number) {
+      target.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX, button: 0, bubbles: true }));
+      fixture.detectChanges();
+    }
+
+    it('places the gray handle by its gamma', () => {
+      host.levels.set({ ...neutralLevels(), master: { black: 0, gamma: 2, white: 255 } });
+      fixture.detectChanges();
+      expect(track.style.getPropertyValue('--gray')).toBe('25%');
+    });
+
+    it('drags the gray handle between the black and white points', () => {
+      host.levels.set({ ...neutralLevels(), master: { black: 51, gamma: 1, white: 255 } });
+      fixture.detectChanges();
+      const gray = slider('Master gray point');
+      pointer(gray, 'pointerdown', 153); // 51 + 204 * 0.5
+      pointer(track, 'pointermove', 51 + 204 * grayPosition(2));
+      pointer(track, 'pointerup', 51 + 204 * grayPosition(2));
+      expect(host.levels().master.gamma).toBe(2);
+      expect(document.activeElement).toBe(gray);
+    });
+
+    it('drags black back left when white covers it', () => {
+      key(slider('Master black point'), 'End');
+      expect(host.levels().master.black).toBe(253);
+      // White is on top here, so this is where the press lands.
+      pointer(slider('Master white point'), 'pointerdown', 253.5);
+      pointer(track, 'pointermove', 240);
+      pointer(track, 'pointerup', 240);
+      expect(host.levels().master.black).toBe(240);
+      expect(host.levels().master.white).toBe(255);
+      expect(document.activeElement).toBe(slider('Master black point'));
+    });
+
+    it('takes the nearest handle and keeps its grab offset', () => {
+      pointer(track, 'pointerdown', 250); // 5px from white, out of reach of the others
+      pointer(track, 'pointermove', 200);
+      expect(host.levels().master.white).toBe(205);
+      expect(host.levels().master.black).toBe(0);
+    });
+
+    it('ignores presses away from every handle', () => {
+      pointer(track, 'pointerdown', 60);
+      pointer(track, 'pointermove', 90);
+      expect(host.levels()).toEqual(neutralLevels());
+    });
   });
 });

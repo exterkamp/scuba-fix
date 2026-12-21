@@ -15,7 +15,7 @@ import {
   withGamma,
   withWhite,
 } from './levels';
-import { PreviewSession } from './pipeline';
+import { Method, PreviewSession, renderFull } from './pipeline';
 
 const pts = (black: number, gamma: number, white: number): LevelPoints => ({ black, gamma, white });
 
@@ -166,4 +166,52 @@ describe('PreviewSession levels', () => {
     expect(b.histogram).not.toEqual(a.histogram);
     expect(b.histogram).toEqual(histogram(b.pixels));
   });
+
+  it('recomputes the histogram when clarity changes', () => {
+    const session = image();
+    const levels = neutralLevels();
+    levels.master = pts(30, 1.2, 220);
+    const a = session.render({ method: 'classic', strength: 1, clarity: 0, levels });
+    const b = session.render({ method: 'classic', strength: 1, clarity: 0.5, levels });
+    expect(b.histogram).not.toEqual(a.histogram);
+    const preLevels = session.render({ method: 'classic', strength: 1, clarity: 0.5, levels: neutralLevels() });
+    expect(b.histogram).toEqual(histogram(preLevels.pixels));
+  });
+
+  it('recomputes the histogram when the method changes', () => {
+    const session = image();
+    const levels = neutralLevels();
+    levels.master = pts(30, 1.2, 220);
+    const a = session.render({ method: 'classic', strength: 1, clarity: 0, levels });
+    const b = session.render({ method: 'fusion', strength: 1, clarity: 0, levels });
+    expect(b.histogram).not.toEqual(a.histogram);
+    const preLevels = session.render({ method: 'fusion', strength: 1, clarity: 0, levels: neutralLevels() });
+    expect(b.histogram).toEqual(histogram(preLevels.pixels));
+  });
+});
+
+describe('renderFull (export)', () => {
+  for (const method of ['classic', 'fusion'] as Method[]) {
+    it(`matches the preview at the same size, levels included (${method})`, () => {
+      const w = 32;
+      const h = 24;
+      const px = new Uint8ClampedArray(w * h * 4);
+      for (let i = 0; i < px.length; i += 4) {
+        px[i] = 20 + (i % 40);
+        px[i + 1] = 90 + (i % 60);
+        px[i + 2] = 140 + (i % 50);
+        px[i + 3] = 255;
+      }
+      const session = new PreviewSession(px.slice(), w, h);
+      const levels = neutralLevels();
+      levels.master = pts(25, 1.4, 230);
+      levels.red = pts(10, 0.8, 240);
+      const adj = { method, strength: 0.8, clarity: 0.3, levels };
+      const preview = session.render(adj).pixels;
+      expect(preview).not.toEqual(session.render({ ...adj, levels: neutralLevels() }).pixels);
+      const full = px.slice();
+      renderFull(full, w, h, adj, session.classicMatrix());
+      expect(full).toEqual(preview);
+    });
+  }
 });

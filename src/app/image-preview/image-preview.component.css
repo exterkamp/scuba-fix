@@ -118,6 +118,8 @@
   &.corrected { inset-inline-end: 0.75rem; }
 }
 
+.side { display: contents; }
+
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -269,4 +271,27 @@
   }
 
   .levels { grid-column: 2; }
+}
+
+/*
+ * Short landscape screens (a phone on its side): there's no height to stack
+ * anything under the photo, so the photo takes the left and the controls and
+ * Levels scroll in a column on the right.
+ */
+@media (orientation: landscape) and (max-height: 30rem) {
+  :host { grid-template-columns: minmax(0, 1fr) minmax(17rem, 42%); }
+
+  .stage { grid-column: 1; }
+
+  .side {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    overflow-y: auto;
+    /* Room for focus outlines, which the scroll box would otherwise clip. */
+    padding: 0.35rem;
+  }
+
+  .controls { align-self: stretch; }
 }

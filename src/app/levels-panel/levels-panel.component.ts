@@ -29,6 +29,9 @@ const VIEWS: readonly { value: LevelsView; label: string }[] = [
   { value: 'blue', label: 'Blue' },
 ];
 
+/** Handles whose distance from the pointer is within this many px of the nearest one count as a tie. */
+const TIE_PX = 3;
+
 const CHANNEL_NAMES: Record<LevelsChannel, string> = { master: 'Master', red: 'Red', green: 'Green', blue: 'Blue' };
 
 /**
@@ -45,6 +48,8 @@ export class LevelsPanelComponent {
   /** Histogram of the image going into levels; null while it's being computed. */
   readonly histogram = input<Histogram | null>(null);
   readonly disabled = input(false);
+  /** True while a histogram is on its way (not when processing failed). */
+  readonly busy = input(false);
   readonly levels = model.required<Levels>();
 
   protected readonly views = VIEWS;
@@ -80,13 +85,26 @@ export class LevelsPanelComponent {
     return `${view} histogram of the corrected image`;
   });
 
-  private dragging: { pointer: number; handle: Handle } | null = null;
+  /**
+   * The active pointer. `handle` is null while the press was on overlapping
+   * handles and the first move hasn't said which one to take yet.
+   */
+  private dragging: {
+    pointer: number;
+    handle: Handle | null;
+    candidates: Handle[];
+    startX: number;
+    /** Pointer x minus the grabbed handle's centre, so the handle doesn't jump. */
+    offset: number;
+  } | null = null;
 
   protected setView(view: LevelsView) {
     this.view.set(view);
   }
 
+  /** Stays enabled (aria-disabled) when there is nothing to reset, so focus isn't lost to the page. */
   reset() {
+    if (this.disabled() || this.neutral()) return;
     this.levels.set(neutralLevels());
   }
 
@@ -108,20 +126,66 @@ export class LevelsPanelComponent {
 
   // --- Pointer ---
 
-  protected startDrag(event: PointerEvent, handle: Handle) {
+  /** Handle centres in px from the track's left edge, in left-to-right order. */
+  private handleCentres(width: number): [Handle, number][] {
+    return [
+      ['black', (this.blackPct() / 100) * width],
+      ['gray', (this.grayPct() / 100) * width],
+      ['white', (this.whitePct() / 100) * width],
+    ];
+  }
+
+  /**
+   * Presses are handled on the track, not on each handle, because handles
+   * overlap when black and white are close and the topmost one would always
+   * win. The nearest handle under the pointer is taken. When several are about
+   * as near (within TIE_PX), the first move decides: left takes the leftmost
+   * of them, right the rightmost, so the pair can always be pulled apart.
+   */
+  protected startDrag(event: PointerEvent, track: HTMLElement) {
     if (this.disabled() || event.button !== 0 || this.dragging) return;
+    const rect = track.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const x = event.clientX - rect.left;
+    const reach = this.handleReach(track);
+    const near = this.handleCentres(rect.width)
+      .map(([handle, cx]) => ({ handle, cx, d: Math.abs(x - cx) }))
+      .filter((h) => h.d <= reach);
+    if (!near.length) return;
+    const best = Math.min(...near.map((h) => h.d));
+    const tied = near.filter((h) => h.d - best <= TIE_PX);
     event.preventDefault();
-    (event.currentTarget as HTMLElement).focus();
-    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-    this.dragging = { pointer: event.pointerId, handle };
+    track.setPointerCapture?.(event.pointerId);
+    this.dragging = { pointer: event.pointerId, handle: null, candidates: tied.map((h) => h.handle), startX: event.clientX, offset: 0 };
+    if (tied.length === 1) this.grab(tied[0].handle, track, x - tied[0].cx);
+  }
+
+  /** Half a handle's width: how far from its centre a press still lands on it. */
+  private handleReach(track: HTMLElement): number {
+    const handle = track.querySelector<HTMLElement>('.point');
+    return (handle?.getBoundingClientRect().width ?? 24) / 2;
+  }
+
+  private grab(handle: Handle, track: HTMLElement, offset: number) {
+    this.dragging = { ...this.dragging!, handle, offset };
+    track.querySelector<HTMLElement>(`.point.${handle}`)?.focus();
   }
 
   protected drag(event: PointerEvent, track: HTMLElement) {
-    if (!this.dragging || event.pointerId !== this.dragging.pointer) return;
+    const d = this.dragging;
+    if (!d || event.pointerId !== d.pointer) return;
+    if (this.disabled()) return;
     const rect = track.getBoundingClientRect();
     if (rect.width <= 0) return;
-    const value = ((event.clientX - rect.left) / rect.width) * 255;
-    const handle = this.dragging.handle;
+    if (!d.handle) {
+      const dx = event.clientX - d.startX;
+      if (dx === 0) return;
+      const handle = dx < 0 ? d.candidates[0] : d.candidates[d.candidates.length - 1];
+      const cx = this.handleCentres(rect.width).find(([h]) => h === handle)![1];
+      this.grab(handle, track, d.startX - rect.left - cx);
+    }
+    const handle = this.dragging!.handle!;
+    const value = ((event.clientX - this.dragging!.offset - rect.left) / rect.width) * 255;
     this.update((p) => {
       if (handle === 'black') return withBlack(p, value);
       if (handle === 'white') return withWhite(p, value);
@@ -137,6 +201,7 @@ export class LevelsPanelComponent {
 
   /** Black and white: arrows move 1 (Shift or Page keys 10), Home/End go to the limits. */
   protected pointKey(event: KeyboardEvent, handle: 'black' | 'white') {
+    if (this.disabled()) return;
     const p = this.points();
     const cur = p[handle];
     const step = event.shiftKey ? 10 : 1;
@@ -175,6 +240,7 @@ export class LevelsPanelComponent {
    * Left and Right move the handle the way it looks: a higher gamma sits further left.
    */
   protected gammaKey(event: KeyboardEvent) {
+    if (this.disabled()) return;
     const cur = this.points().gamma;
     const step = event.shiftKey ? 0.5 : 0.05;
     let next: number;

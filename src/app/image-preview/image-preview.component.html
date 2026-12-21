@@ -48,66 +48,70 @@
   }
 </div>
 
-<div class="controls">
-  <fieldset class="method" [disabled]="!ready()">
-    <legend class="sr-only">Correction method</legend>
-    <label title="Fast hue shift and levels stretch. Usually best in clear blue water.">
-      <input type="radio" name="method" value="classic" [checked]="method() === 'classic'" (change)="setMethod('classic')" />
-      Classic
+<!-- display: contents, except on short landscape screens, where it becomes a scrolling side column. -->
+<div class="side">
+  <div class="controls">
+    <fieldset class="method" [disabled]="!ready()">
+      <legend class="sr-only">Correction method</legend>
+      <label title="Fast hue shift and levels stretch. Usually best in clear blue water.">
+        <input type="radio" name="method" value="classic" [checked]="method() === 'classic'" (change)="setMethod('classic')" />
+        Classic
+      </label>
+      <label title="Ancuti color balance and fusion. Often better for deep, green or murky water.">
+        <input type="radio" name="method" value="fusion" [checked]="method() === 'fusion'" (change)="setMethod('fusion')" />
+        Fusion
+      </label>
+    </fieldset>
+
+    <label class="slider" title="Double-click to reset">
+      <span class="slider-label">Strength</span>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        [value]="strength()"
+        [disabled]="!ready()"
+        (input)="strength.set(sliderValue($event))"
+        (dblclick)="strength.set(100)"
+      />
+      <span class="slider-value" aria-hidden="true">{{ strength() }}%</span>
     </label>
-    <label title="Ancuti color balance and fusion. Often better for deep, green or murky water.">
-      <input type="radio" name="method" value="fusion" [checked]="method() === 'fusion'" (change)="setMethod('fusion')" />
-      Fusion
+
+    <label class="slider" title="Local contrast. Double-click to reset">
+      <span class="slider-label">Clarity</span>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        [value]="clarity()"
+        [disabled]="!ready()"
+        (input)="clarity.set(sliderValue($event))"
+        (dblclick)="clarity.set(0)"
+      />
+      <span class="slider-value" aria-hidden="true">{{ clarity() }}%</span>
     </label>
-  </fieldset>
 
-  <label class="slider" title="Double-click to reset">
-    <span class="slider-label">Strength</span>
-    <input
-      type="range"
-      min="0"
-      max="100"
-      [value]="strength()"
-      [disabled]="!ready()"
-      (input)="strength.set(sliderValue($event))"
-      (dblclick)="strength.set(100)"
-    />
-    <span class="slider-value" aria-hidden="true">{{ strength() }}%</span>
-  </label>
-
-  <label class="slider" title="Local contrast. Double-click to reset">
-    <span class="slider-label">Clarity</span>
-    <input
-      type="range"
-      min="0"
-      max="100"
-      [value]="clarity()"
-      [disabled]="!ready()"
-      (input)="clarity.set(sliderValue($event))"
-      (dblclick)="clarity.set(0)"
-    />
-    <span class="slider-value" aria-hidden="true">{{ clarity() }}%</span>
-  </label>
-
-  <div class="actions">
-    <button type="button" class="btn primary" [disabled]="!ready() || downloading()" (click)="download()">
-      @if (downloading()) {
-        <span class="spinner small" aria-hidden="true"></span> Saving…
-      } @else {
-        Download full size
-      }
-    </button>
+    <div class="actions">
+      <button type="button" class="btn primary" [disabled]="!ready() || downloading()" (click)="download()">
+        @if (downloading()) {
+          <span class="spinner small" aria-hidden="true"></span> Saving…
+        } @else {
+          Download full size
+        }
+      </button>
+    </div>
   </div>
+
+  <app-levels-panel
+    class="levels"
+    [histogram]="histogram()"
+    [busy]="!histogram() && !errorMessage()"
+    [disabled]="!ready()"
+    [levels]="levels()"
+    (levelsChange)="setLevels($event)"
+  />
+
+  @if (downloadError(); as message) {
+    <p class="download-error" role="alert">{{ message }}</p>
+  }
 </div>
-
-<app-levels-panel
-  class="levels"
-  [histogram]="histogram()"
-  [disabled]="!ready()"
-  [levels]="levels()"
-  (levelsChange)="setLevels($event)"
-/>
-
-@if (downloadError(); as message) {
-  <p class="download-error" role="alert">{{ message }}</p>
-}
